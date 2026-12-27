@@ -1,13 +1,17 @@
 ﻿'use client';
 
 import type { AuthUserDTO } from '@tnp/shared';
-import { ArrowUpRight, LogIn, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Bell, ChevronDown, LogIn, Menu, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { apiFetch } from '@/lib/api';
-import { links } from './links';
+const sections = [
+  { label: 'About Us', items: [['About the Cell', '/#about'], ['Department Structure', '/department-structure'], ['Rules & Regulations', '/rules']] },
+  { label: 'Placements', items: [['Placement information', '/#placements'], ['Internship / OJT', '/#internships'], ['Alumni & gallery', '/#community']] },
+  { label: 'Training & Skills', items: [['Technical training', '/#technical'], ['Non-technical training', '/#non-technical'], ['All training programs', '/training'], ['Test your skills', '/#assessments']] },
+];
 
 const Session = createContext<AuthUserDTO | null>(null);
 
@@ -25,6 +29,8 @@ export function Navbar({children}: {children?: ReactNode}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState<AuthUserDTO | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState('');
+  const nav = useRef<HTMLElement>(null);
   const path = usePathname();
 
   useEffect(() => {
@@ -37,9 +43,21 @@ export function Navbar({children}: {children?: ReactNode}) {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    function dismiss(event: PointerEvent) {
+      if (!nav.current?.contains(event.target as Node)) setOpen('');
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, []);
+
   return <Session.Provider value={user}>
     <header className="uni mast" onKeyDown={e => {
-      if (e.key === 'Escape' && menuOpen) {
+      if (e.key !== 'Escape') return;
+      if (open) {
+        nav.current?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')?.focus();
+        setOpen('');
+      } else if (menuOpen) {
         setMenuOpen(false);
         toggle.current?.focus();
       }
@@ -52,15 +70,34 @@ export function Navbar({children}: {children?: ReactNode}) {
         </Link>
         <PortalActions/>
         <button ref={toggle} aria-expanded={menuOpen} aria-controls="primary-links"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={()=>setMenuOpen(!menuOpen)}>
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={()=>{setOpen(""); setMenuOpen(!menuOpen);}}>
           {menuOpen ? <X/> : <Menu/>}
         </button>
       </div>
-      <nav aria-label="Main" id="primary-links" className={menuOpen ? 'expanded' : ''}>
+      <nav ref={nav} aria-label="Main" id="primary-links" className={menuOpen ? 'expanded' : ''}
+        onClick={e => {
+          if ((e.target as Element).closest('a')) {
+            setOpen('');
+            setMenuOpen(false);
+          }
+        }}>
         <div className="wrap">
-          {links.map(([url,label])=><Link key={url} href={url}
-            aria-current={path===url || path.startsWith(url+'/') ? 'page' : undefined}
-            onClick={()=>setMenuOpen(false)}>{label}</Link>)}
+          <Link href="/" aria-current={path === '/' ? 'page' : undefined}>Home</Link>
+          {sections.map(({label, items}, i) => (
+            <div className="nav-group" key={label} onBlur={e=>{
+              if (!e.currentTarget.contains(e.relatedTarget)) setOpen('');
+            }}>
+              <button aria-expanded={open === label} aria-controls={'group-'+i}
+                onClick={()=>setOpen(open === label ? '' : label)}>
+                {label}<ChevronDown aria-hidden="true"/>
+              </button>
+              <div hidden={open !== label} id={'group-'+i} className="nav-list">
+                {items.map(([title,url])=><Link key={url} href={url} aria-current={path===url?'page':undefined}>{title}</Link>)}
+              </div>
+            </div>
+          ))}
+          <Link href="/higher-education" aria-current={path==='/higher-education'?'page':undefined}>Higher Education</Link>
+          <Link className="alerts" href="/announcements" aria-current={path.startsWith('/announcements')?'page':undefined}><Bell aria-hidden="true"/>Notifications</Link>
           {!user && <Link className="mobile-registration" href="/register">Student Registration</Link>}
         </div>
       </nav>

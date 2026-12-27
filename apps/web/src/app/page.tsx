@@ -1,4 +1,4 @@
-﻿import { ArrowRight, BookOpen, Compass, Target, TrendingUp } from 'lucide-react';
+﻿import { ArrowRight, Braces, Calculator, BookOpen, Compass, Target, TrendingUp } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnnouncementTicker } from '@/components/announcements/AnnouncementTicker';
@@ -13,33 +13,74 @@ const journey = [
 ] as const;
 
 function CareerResources() {
-  return <section className="resources section">
-    <div className="wrap">
-      <p className="eyebrow">Student resources</p>
-      <h2>Explore career resources</h2>
+  return <>
+    <section id="placements" className="placement-band">
+      <div className="wrap">
+        <div>
+          <p className="eyebrow">Placement opportunities</p>
+          <h2>Campus placements</h2>
+          <Link className="more" href="/announcements">Read placement notices <ArrowRight/></Link>
+        </div>
+        <div className="upcoming">
+          <h3>Coming soon</h3>
+          <p>Current drive details and flyers</p>
+          <p>Year-wise placement records and reports</p>
+        </div>
+      </div>
+    </section>
+    <section className="section wrap resources">
+      <p className="eyebrow">Training &amp; skill development</p>
+      <h2>Build your skills</h2>
       <div className="features">
-        <Link href="/training">
+        <Link id="technical" href="/training">
           <div className="photo"><Image src="/images/coding.webp" alt="" fill sizes="(max-width: 760px) 95vw, 48vw"/></div>
-          <h3>Training &amp; Skill Development <ArrowRight/></h3>
-          <p>Find technical workshops, seminars and preparation materials.</p>
+          <h3>Technical Training <ArrowRight/></h3>
+          <p>Explore programming and engineering workshops. Select Technical on the training page.</p>
         </Link>
-        <Link href="/higher-education">
-          <div className="photo"><Image src="/images/graduate.webp" alt="" fill sizes="(max-width: 760px) 95vw, 36vw"/></div>
-          <h3>Higher Education <ArrowRight/></h3>
-          <p>Explore guidance for further study.</p>
+        <Link id="non-technical" href="/training">
+          <div className="photo"><Image src="/images/seminar.webp" alt="" fill sizes="(max-width: 760px) 95vw, 38vw"/></div>
+          <h3>Non-Technical Training <ArrowRight/></h3>
+          <p>For aptitude, soft skills and communication, select Non-Technical on the training page.</p>
         </Link>
       </div>
-      <div className="directory">
-        {[
-          ['team','Department Structure','/department-structure'],
-          ['notes','Rules & Regulations','/rules'],
-          ['seminar','Announcements','/announcements']
-        ].map(([photo,title,url])=><Link key={url} href={url}>
-          <Image src={'/images/'+photo+'.webp'} width={90} height={64} alt=""/>{title}<ArrowRight/>
-        </Link>)}
+    </section>
+    <section className="pathways">
+      <div className="wrap">
+        <div id="internships">
+          <div className="photo"><Image src="/images/team.webp" fill sizes="(max-width:760px) 94vw, 34vw" alt="Illustrative workplace collaboration"/></div>
+          <div>
+            <p className="eyebrow">Industry experience</p>
+            <h2>Internship / OJT</h2>
+            <p>Internships and on-the-job training give students a chance to apply classroom learning in a workplace.</p>
+            <p className="pending">Coming soon · Company information and year-wise records</p>
+          </div>
+        </div>
+        <div id="education">
+          <div className="photo"><Image src="/images/graduate.webp" fill sizes="(max-width:760px) 94vw, 34vw" alt="Illustrative graduation photograph"/></div>
+          <div>
+            <p className="eyebrow">Further study</p>
+            <h2>Higher Education</h2>
+            <p>Explore study options and guidance for planning your next qualification.</p>
+            <Link className="more" href="/higher-education">Browse education resources <ArrowRight/></Link>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>;
+    </section>
+    <section className="wrap section practice" id="assessments">
+      <p className="eyebrow">Self-assessment</p>
+      <h2>Test your skills</h2>
+      <div className="platforms">
+        <div><Calculator/><div><h3>Krishna Platform</h3><p>Online Aptitude</p><strong>Coming soon</strong></div></div>
+        <div><Braces/><div><h3>Aryan Platform</h3><p>Online Technical Programming</p><strong>Coming soon</strong></div></div>
+      </div>
+    </section>
+    <section className="community" id="community">
+      <div className="wrap">
+        <h2>Alumni &amp; success stories</h2><span>Coming soon</span>
+        <h2>Events &amp; gallery</h2><span>Coming soon</span>
+      </div>
+    </section>
+  </>;
 }
 
 export default function HomePage() {
@@ -65,7 +106,7 @@ export default function HomePage() {
           </div>
         </section>
         <AnnouncementTicker/>
-        <section className="wrap section about">
+        <section id="about" className="wrap section about">
           <div className="photo"><Image src="/images/interview.webp" alt="Illustrative interview discussion" fill sizes="(max-width: 760px) 95vw, 45vw"/></div>
           <div>
             <p className="eyebrow">About the department</p>
