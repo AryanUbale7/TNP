@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { apiFetch } from '@/lib/api';
+import { demoAccounts, demoPassword } from '@/lib/demo-api';
+import { isUiPreview } from '@/lib/env';
 import styles from './Login.module.css';
 
 export default function LoginPage() {
@@ -64,7 +66,9 @@ export default function LoginPage() {
         <section className={styles.mainPanel} aria-labelledby="sign-in-title">
           <div className={styles.formPanel}>
             <h1 id="sign-in-title">Sign In</h1>
-            <p className={styles.intro}>Use your registered email to access the T&amp;P portal.</p>
+            <p className={styles.intro}>{isUiPreview
+              ? 'Frontend preview. Select a demo account to explore its read-only dashboard.'
+              : 'Use your registered email to access the T&P portal.'}</p>
 
             {error && (
               <div role="alert" className={styles.error}>
@@ -82,7 +86,7 @@ export default function LoginPage() {
               <div className={styles.field}>
                 <div className={styles.passwordLabel}>
                   <label htmlFor="password">Password</label>
-                  <Link href="/forgot-password">Forgot password?</Link>
+                  {!isUiPreview && <Link href="/forgot-password">Forgot password?</Link>}
                 </div>
                 <div className={styles.passwordInput}>
                   <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
@@ -98,10 +102,24 @@ export default function LoginPage() {
               </button>
             </form>
           </div>
-          <div className={styles.registration}>
+          {isUiPreview ? (
+            <div className={styles.demoChoices}>
+              <h2>Demo accounts</h2>
+              <div>
+                {demoAccounts.map(account => (
+                  <button key={account.role} type="button" disabled={loading} onClick={() => {
+                    setEmail(account.email);
+                    setPassword(demoPassword);
+                    setError(null);
+                  }}>{account.label}</button>
+                ))}
+              </div>
+              <p>Choose a role to fill in its demo credentials, then select Sign In.</p>
+            </div>
+          ) : <div className={styles.registration}>
             <p>New student?</p>
             <Link href="/register">Student Registration <ArrowRight aria-hidden="true"/></Link>
-          </div>
+          </div>}
         </section>
       </div>
     </main>

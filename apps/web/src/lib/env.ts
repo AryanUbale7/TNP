@@ -5,3 +5,5 @@ export const webEnv = {
   csrfCookieName: process.env.NEXT_PUBLIC_CSRF_COOKIE_NAME ?? 'tnp_csrf',
   csrfHeaderName: process.env.NEXT_PUBLIC_CSRF_HEADER_NAME ?? 'x-csrf-token',
 };
+
+export const isUiPreview = !webEnv.apiUrl;

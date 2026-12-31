@@ -1,5 +1,5 @@
 import type { ApiResponse } from '@tnp/shared';
-import { webEnv } from './env';
+import { isUiPreview, webEnv } from './env';
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
@@ -52,6 +52,10 @@ export async function apiFetch<T>(
   path: string,
   init: RequestInit = {}
 ): Promise<ApiResponse<T>> {
+  if (isUiPreview && typeof window !== 'undefined') {
+    const { demoApiFetch } = await import('./demo-api');
+    return demoApiFetch<T>(path, init);
+  }
   const first = await rawFetch<T>(path, init);
 
   if (first.status === 401 && !NO_REFRESH_PATHS.has(path)) {

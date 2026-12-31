@@ -4,6 +4,7 @@ import type { AuthUserDTO, UserRole } from '@tnp/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiFetch } from '@/lib/api';
+import { isUiPreview } from '@/lib/env';
 
 interface AuthGuardProps {
   requiredRole: UserRole;
@@ -68,10 +69,17 @@ export function AuthGuard({ requiredRole, title, children, renderLayout }: AuthG
     );
   }
 
-  if (renderLayout) return renderLayout(children(user), handleLogout);
+  const notice = isUiPreview ? (
+    <p className="border-b border-[#e3c48c] bg-[#fbf1dc] px-4 py-2 text-center text-sm font-medium text-[#603f14]">
+      UI preview · Sample data · Read-only
+    </p>
+  ) : null;
+
+  if (renderLayout) return <>{notice}{renderLayout(children(user), handleLogout)}</>;
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {notice}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
           <div className="min-w-0">
