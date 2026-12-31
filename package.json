@@ -1,0 +1,30 @@
+{
+  "name": "college-tnp-portal",
+  "private": true,
+  "version": "0.1.0-phase1a",
+  "description": "College Training & Placement Management Portal (Local-First Phase 1A Scaffold)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f",
+    "db:generate": "npm --workspace=@tnp/api run db:generate",
+    "db:migrate": "npm --workspace=@tnp/api run db:migrate",
+    "db:studio": "npm --workspace=@tnp/api run db:studio",
+    "dev:api": "npm --workspace=@tnp/api run dev",
+    "dev:worker": "npm --workspace=@tnp/api run dev:worker",
+    "dev:web": "npm --workspace=@tnp/web run dev",
+    "build": "npm --workspace=@tnp/shared run build && npm --workspace=@tnp/api run build && npm --workspace=@tnp/web run build",
+    "typecheck": "npm --workspace=@tnp/shared run build && npm --workspace=@tnp/api run typecheck && npm --workspace=@tnp/web run typecheck",
+    "bootstrap:super-admin": "npm --workspace=@tnp/api run bootstrap:super-admin"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

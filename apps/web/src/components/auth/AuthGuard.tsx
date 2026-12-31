@@ -9,9 +9,10 @@ interface AuthGuardProps {
   requiredRole: UserRole;
   title: string;
   children: (user: AuthUserDTO) => ReactNode;
+  renderLayout?: (content: ReactNode, signOut: () => Promise<void>) => ReactNode;
 }
 
-export function AuthGuard({ requiredRole, title, children }: AuthGuardProps) {
+export function AuthGuard({ requiredRole, title, children, renderLayout }: AuthGuardProps) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUserDTO | null>(null);
   const [checking, setChecking] = useState(true);
@@ -66,6 +67,8 @@ export function AuthGuard({ requiredRole, title, children }: AuthGuardProps) {
       </main>
     );
   }
+
+  if (renderLayout) return renderLayout(children(user), handleLogout);
 
   return (
     <div className="min-h-screen bg-slate-50">

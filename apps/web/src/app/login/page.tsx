@@ -1,20 +1,25 @@
 'use client';
 
 import type { AuthUserDTO } from '@tnp/shared';
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { apiFetch } from '@/lib/api';
+import styles from './Login.module.css';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<{ message: string; verify?: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
     try {
@@ -24,82 +29,80 @@ export default function LoginPage() {
       });
 
       if (!res.success || !res.data?.user) {
-        setError(res.error?.message ?? 'Invalid credentials.');
+        setError({
+          message: res.error?.message ?? 'Invalid email or password.',
+          verify: res.error?.code === 'EMAIL_NOT_VERIFIED',
+        });
         return;
       }
 
       router.replace(res.data.user.dashboardPath);
     } catch {
-      setError('Unable to reach authentication server.');
+      setError({ message: 'Unable to reach the sign-in service. Please try again.' });
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="mx-auto max-w-md px-6 py-16">
-      <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold text-slate-900">Sign In</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Access your Super Admin, TPO, or Student dashboard.
-        </p>
-
-        {error && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
+    <main className={`uni ${styles.page}`}>
+      <div className={styles.layout}>
+        <aside className={styles.brand} aria-label="SLRTCE Training and Placement Cell">
+          <div className={styles.brandIdentity}>
+            <div className={styles.emblems} aria-hidden="true">
+              <Image src="/images/college-seal.webp" alt="" width={64} height={64} priority/>
+              <Image src="/images/logo.webp" alt="" width={64} height={64} priority/>
+            </div>
+            <div>
+              <p className={styles.college}>Shree L. R. Tiwari College of Engineering</p>
+              <p className={styles.department}>Training &amp; Placement Cell</p>
+            </div>
           </div>
-        )}
+          <Link href="/" className={styles.homeLink}><ArrowLeft aria-hidden="true"/> T&amp;P Homepage</Link>
+        </aside>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-              Email Address
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-              placeholder="name@college-domain"
-            />
+        <section className={styles.mainPanel} aria-labelledby="sign-in-title">
+          <div className={styles.formPanel}>
+            <h1 id="sign-in-title">Sign In</h1>
+            <p className={styles.intro}>Use your registered email to access the T&amp;P portal.</p>
+
+            {error && (
+              <div role="alert" className={styles.error}>
+                {error.message}
+                {error.verify && <> <Link href="/register">Open registration to verify your email.</Link></>}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className={styles.form} aria-busy={loading}>
+              <div className={styles.field}>
+                <label htmlFor="email">Email Address</label>
+                <input id="email" name="email" type="email" autoComplete="username" required value={email}
+                  onChange={event => setEmail(event.target.value)} readOnly={loading}/>
+              </div>
+              <div className={styles.field}>
+                <div className={styles.passwordLabel}>
+                  <label htmlFor="password">Password</label>
+                  <Link href="/forgot-password">Forgot password?</Link>
+                </div>
+                <div className={styles.passwordInput}>
+                  <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
+                    required value={password} onChange={event => setPassword(event.target.value)} readOnly={loading}/>
+                  <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(!showPassword)}>
+                    {showPassword ? <EyeOff aria-hidden="true"/> : <Eye aria-hidden="true"/>}
+                  </button>
+                </div>
+              </div>
+              <button type="submit" disabled={loading} className={styles.submit}>
+                {loading ? 'Signing in…' : 'Sign In'} <ArrowRight aria-hidden="true"/>
+              </button>
+            </form>
           </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            />
+          <div className={styles.registration}>
+            <p>New student?</p>
+            <Link href="/register">Student Registration <ArrowRight aria-hidden="true"/></Link>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        <div className="mt-6 flex items-center justify-between text-sm text-slate-600">
-          <Link href="/register" className="underline hover:text-slate-900">
-            Student Self-Registration
-          </Link>
-          <Link href="/forgot-password" className="underline hover:text-slate-900">
-            Forgot password?
-          </Link>
-        </div>
-        <Link href="/" className="mt-4 inline-block text-xs text-slate-500 underline">
-          Back to home
-        </Link>
+        </section>
       </div>
     </main>
   );

@@ -1,6 +1,7 @@
 'use client';
 
-import { FileText } from 'lucide-react';
+import { SectionHero } from '@/components/layout/SectionHero';
+
 import { useEffect, useMemo, useState } from 'react';
 import { AuthRequiredNotice } from '@/components/common/AuthRequiredNotice';
 import { Footer } from '@/components/layout/Footer';
@@ -65,60 +66,55 @@ export default function RulesPage() {
     <div className="flex min-h-screen flex-col bg-slate-50">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <FileText className="h-5 w-5 text-blue-700" />
-          <h1 className="text-2xl font-bold text-slate-900">Rules &amp; Regulations</h1>
-        </div>
-        <p className="mt-1 text-sm text-slate-600">
-          Published Training &amp; Placement policies and student guidelines.
-        </p>
-
-        {loading ? (
-          <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
-            Loading rules and regulations...
-          </div>
-        ) : authRequired ? (
-          <AuthRequiredNotice title="Rules & Regulations" />
-        ) : error ? (
-          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-            {error}
-          </div>
-        ) : grouped.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-            No rules or regulations have been published yet.
-          </div>
-        ) : (
-          <div className="mt-6 space-y-8">
-            {grouped.map(([category, rules]) => (
-              <section key={category}>
-                <h2 className="text-base font-semibold text-slate-900">{category}</h2>
-                <div className="mt-3 space-y-3">
-                  {rules.map((rule) => (
-                    <article
-                      key={rule.id}
-                      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-base font-semibold text-slate-900">{rule.title}</h3>
-                        {rule.effectiveDate && (
-                          <span className="text-xs text-slate-500">
-                            Effective: {new Date(rule.effectiveDate).toLocaleDateString()}
-                          </span>
+      <main className="w-full flex-1">
+        <SectionHero title="Rules &amp; Regulations" description="Published Training &amp; Placement policies and student guidelines." photo="notes"/>
+        <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6">
+          {loading ? (
+            <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
+              Loading rules and regulations...
+            </div>
+          ) : authRequired ? (
+            <AuthRequiredNotice title="Rules & Regulations" />
+          ) : error ? (
+            <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+              {error}
+            </div>
+          ) : grouped.length === 0 ? (
+            <div className="mt-6 rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+              No rules or regulations have been published yet.
+            </div>
+          ) : (
+            <div className="mt-6 space-y-8">
+              {grouped.map(([category, rules]) => (
+                <section key={category}>
+                  <h2 className="text-base font-semibold text-slate-900">{category}</h2>
+                  <div className="mt-3 space-y-3">
+                    {rules.map((rule) => (
+                      <article
+                        key={rule.id}
+                        className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-base font-semibold text-slate-900">{rule.title}</h3>
+                          {rule.effectiveDate && (
+                            <span className="text-xs text-slate-500">
+                              Effective: {new Date(rule.effectiveDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        {rule.content && (
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
+                            {rule.content}
+                          </p>
                         )}
-                      </div>
-                      {rule.content && (
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
-                          {rule.content}
-                        </p>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
+        </div>
       </main>
 
       <Footer />

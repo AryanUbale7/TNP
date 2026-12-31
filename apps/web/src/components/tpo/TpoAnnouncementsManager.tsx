@@ -23,7 +23,7 @@ function toDatetimeLocalValue(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function TpoAnnouncementsManager({ canManage }: { canManage: boolean }) {
+export function TpoAnnouncementsManager({ canManage, onChanged }: { canManage: boolean; onChanged: () => void }) {
   const [items, setItems] = useState<ManagedAnnouncement[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -113,6 +113,7 @@ export function TpoAnnouncementsManager({ canManage }: { canManage: boolean }) {
       }
       resetForm();
       await loadItems();
+      onChanged();
     } finally {
       setLoading(false);
     }
@@ -128,6 +129,7 @@ export function TpoAnnouncementsManager({ canManage }: { canManage: boolean }) {
     }
     setFeedback(`Announcement ${action}ed.`);
     await loadItems();
+    onChanged();
   }
 
   async function handleDelete(id: string) {
@@ -140,6 +142,7 @@ export function TpoAnnouncementsManager({ canManage }: { canManage: boolean }) {
     }
     setFeedback('Announcement deleted.');
     await loadItems();
+    onChanged();
   }
 
   if (!canManage) {

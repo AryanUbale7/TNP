@@ -3,6 +3,7 @@
 import { CheckCircle2, Pencil, User } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { apiFetch } from '@/lib/api';
+import { ProfilePhotoField } from './ProfilePhotoField';
 
 export interface DepartmentOption {
   id: string;
@@ -18,6 +19,7 @@ export interface StudentProfileDTO {
   admissionYear: number | null;
   graduationYear: number | null;
   phone: string | null;
+  photoDataUrl: string | null;
   department: DepartmentOption | null;
   updatedAt: string;
 }
@@ -49,9 +51,19 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
     profile.graduationYear ? String(profile.graduationYear) : ''
   );
   const [phone, setPhone] = useState(profile.phone ?? '');
+  const [photo, setPhoto] = useState(profile.photoDataUrl ?? null);
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const currentYear = new Date().getFullYear();
+  const details = [
+    { label: 'Roll Number', value: profile.rollNumber },
+    { label: 'Department', value: profile.department?.name },
+    { label: 'Admission Year', value: profile.admissionYear },
+    { label: 'Graduation Year', value: profile.graduationYear },
+    { label: 'Phone Number', value: profile.phone },
+  ];
 
   function openEdit() {
     setFullName(profile.fullName);
@@ -59,6 +71,7 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
     setAdmissionYear(profile.admissionYear ? String(profile.admissionYear) : '');
     setGraduationYear(profile.graduationYear ? String(profile.graduationYear) : '');
     setPhone(profile.phone ?? '');
+    setPhoto(profile.photoDataUrl ?? null);
     setError(null);
     setSuccessMsg(null);
     setEditing(true);
@@ -66,6 +79,7 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
+    if (saving || preparingPhoto) return;
     setError(null);
     setSuccessMsg(null);
     setSaving(true);
@@ -77,6 +91,7 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
         admissionYear: admissionYear === '' ? null : Number(admissionYear),
         graduationYear: graduationYear === '' ? null : Number(graduationYear),
         phone: phone.trim() === '' ? null : phone.trim(),
+        ...(photo !== (profile.photoDataUrl ?? null) && { photoDataUrl: photo }),
       };
 
       const res = await apiFetch<{ profile: StudentProfileDTO }>('/students/me/profile', {
@@ -100,93 +115,65 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700">
-            <User className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-slate-900">{profile.fullName}</h2>
-            <p className="break-all text-xs text-slate-500">
-              Roll No: <span className="font-mono font-medium text-slate-700">{profile.rollNumber}</span>
-              {' · '}
-              {account.email}
-            </p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
-                <CheckCircle2 className="h-3 w-3" />
-                {account.emailVerifiedAt ? 'Email Verified' : 'Pending Verification'}
-              </span>
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                Status: {account.status}
-              </span>
-              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                Role: {account.role}
-              </span>
-            </div>
-          </div>
-        </div>
-
+    <section aria-labelledby="student-profile-title" className="min-w-0 overflow-hidden rounded-[5px] border border-[#d9e1e8] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
+        <h2 id="student-profile-title" className="font-[family-name:var(--serif)] text-[26px] font-semibold leading-tight text-[#123b60]">My Profile</h2>
         {!editing && (
           <button
             type="button"
             onClick={openEdit}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="!inline-flex items-center gap-1.5 rounded border border-[#aabcc9] px-2.5 text-sm font-semibold text-[#123b60] hover:bg-slate-50"
           >
-            <Pencil className="h-3.5 w-3.5" />
+            <Pencil className="!h-4 !w-4" aria-hidden="true"/>
             Edit Profile
           </button>
         )}
       </div>
+      <div className="border-b border-slate-200 bg-[#f6f8fa] px-4 py-5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="inline-flex h-[88px] w-[66px] shrink-0 items-center justify-center overflow-hidden rounded border border-slate-200 bg-white text-[#123b60]">
+            {profile.photoDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.photoDataUrl} alt="Profile photo" width={66} height={88} className="h-full w-full object-cover"/>
+            ) : <User className="h-5 w-5" aria-hidden="true"/>}
+          </span>
+          <div className="min-w-0">
+            <h3 className="break-words font-[family-name:var(--serif)] text-xl font-semibold leading-tight text-[#123b60] sm:text-2xl">{profile.fullName}</h3>
+            <p className="mt-1 break-all text-xs text-[#4a5e71] sm:text-sm">{account.email}</p>
+            <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#1c624c]">
+              {account.emailVerifiedAt && <CheckCircle2 className="!h-3.5 !w-3.5" aria-hidden="true"/>}
+              {account.emailVerifiedAt ? 'Email verified' : 'Email verification pending'}
+            </p>
+            {account.status !== 'ACTIVE' && <p className="mt-1 text-xs text-slate-600">Status: {account.status}</p>}
+          </div>
+        </div>
+
+      </div>
 
       {successMsg && (
-        <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <div role="status" className="mx-4 mt-4 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           {successMsg}
         </div>
       )}
       {error && (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div role="alert" className="mx-4 mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
         </div>
       )}
 
       {!editing ? (
-        <div className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <p className="text-xs text-slate-500">Full Name</p>
-            <p className="mt-0.5 font-medium text-slate-900">{profile.fullName}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Roll Number (Locked)</p>
-            <p className="mt-0.5 font-mono font-medium text-slate-900">{profile.rollNumber}</p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Department</p>
-            <p className="mt-0.5 font-medium text-slate-900">
-              {profile.department ? `${profile.department.name} (${profile.department.code})` : 'Not set'}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Admission Year</p>
-            <p className="mt-0.5 font-medium text-slate-900">
-              {profile.admissionYear ?? 'Not set'}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Graduation Year</p>
-            <p className="mt-0.5 font-medium text-slate-900">
-              {profile.graduationYear ?? 'Not set'}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-slate-500">Phone</p>
-            <p className="mt-0.5 font-medium text-slate-900">{profile.phone ?? 'Not set'}</p>
-          </div>
-        </div>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
+          {details.map(({ label, value }) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-xs text-[#4a5e71]">{label}</dt>
+              <dd className="mt-0.5 break-words text-sm font-semibold text-[#123b60]">{value || 'Not set'}</dd>
+            </div>
+          ))}
+        </dl>
       ) : (
-        <form onSubmit={(e) => void handleSave(e)} className="mt-5 space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <form onSubmit={(e) => void handleSave(e)} className="space-y-4 px-4 py-5 sm:px-5">
+          <ProfilePhotoField value={photo} onChange={setPhoto} onBusy={setPreparingPhoto} disabled={saving}/>
+          <div className="grid grid-cols-1 gap-4">
             <div>
               <label htmlFor="prof-name" className="block text-xs font-medium text-slate-700">
                 Full Name
@@ -250,7 +237,7 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
                   id="prof-adm"
                   type="number"
                   min={2000}
-                  max={2030}
+                  max={currentYear + 1}
                   value={admissionYear}
                   onChange={(e) => setAdmissionYear(e.target.value)}
                   placeholder="2023"
@@ -266,7 +253,7 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
                   id="prof-grad"
                   type="number"
                   min={2000}
-                  max={2035}
+                  max={currentYear + 8}
                   value={graduationYear}
                   onChange={(e) => setGraduationYear(e.target.value)}
                   placeholder="2027"
@@ -277,20 +264,20 @@ export function StudentProfileCard({ account, profile, departments, onUpdated }:
           </div>
 
           <p className="text-xs text-slate-500">
-            Verified college email, roll number, role, and account status cannot be changed by
-            students. Additional academic fields remain pending college confirmation.
+            Verified college email and roll number are managed by the T&amp;P office.
           </p>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              disabled={saving}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              disabled={saving || preparingPhoto}
+              className="rounded bg-[#922f35] px-4 py-2 text-sm font-semibold text-white hover:bg-[#76242a] disabled:opacity-60"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
             <button
               type="button"
+              disabled={saving || preparingPhoto}
               onClick={() => setEditing(false)}
               className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >

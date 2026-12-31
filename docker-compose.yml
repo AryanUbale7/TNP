@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tnp-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tnp_portal_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-tnp_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tnp_local_change_me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tnp_dev} -d ${POSTGRES_DB:-tnp_portal_dev}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: tnp-redis-dev
+    restart: unless-stopped
+    # Single-instance policy:
+    # - noeviction protects BullMQ jobs from silent eviction
+    # - AOF persistence (everysec) preserves queue state across restarts
+    # - maxmemory caps RAM so memory monitoring alerts trigger before OOM
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - ${REDIS_MAXMEMORY:-256mb}
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional local email inspector for OTP testing (start with: docker compose --profile mail up -d)
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: tnp-mailpit-dev
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+
+volumes:
+  pg_data:
+  redis_data:

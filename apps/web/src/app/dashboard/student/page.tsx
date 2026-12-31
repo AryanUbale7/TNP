@@ -1,8 +1,9 @@
 'use client';
 
-import { ArrowRight, BookOpen, Briefcase, FileText, GraduationCap, Megaphone, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, BriefcaseBusiness, FileText, GraduationCap, LogOut, Megaphone, Users } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import {
   StudentProfileCard,
@@ -11,6 +12,7 @@ import {
   type StudentProfileDTO,
 } from '@/components/student/StudentProfileCard';
 import { apiFetch } from '@/lib/api';
+import styles from './StudentDashboard.module.css';
 
 interface AnnouncementSummary {
   id: string;
@@ -20,11 +22,105 @@ interface AnnouncementSummary {
   createdAt: string;
 }
 
+const resourceLinks = [
+  { href: '/placements', label: 'Placement Information', icon: BriefcaseBusiness },
+  { href: '/training', label: 'Training & Skills', icon: BookOpen },
+  { href: '/announcements', label: 'Announcements', icon: Megaphone },
+  { href: '/higher-education', label: 'Higher Education', icon: GraduationCap },
+  { href: '/department-structure', label: 'Department Structure', icon: Users },
+  { href: '/rules', label: 'Rules & Regulations', icon: FileText },
+];
+
+const dateFormat = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function StudentDashboardLayout({ children, signOut }: { children: ReactNode; signOut: () => Promise<void> }) {
+  const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setError('');
+    try {
+      await signOut();
+    } catch {
+      setSigningOut(false);
+      setError('Could not sign out. Please try again.');
+    }
+  }
+
+  return (
+    <div className={`uni ${styles.dashboard}`}>
+      <header className={styles.masthead}>
+        <div className={`wrap ${styles.headerInner}`}>
+          <Link href="/" className={styles.identity}>
+            <Image src="/images/college-seal.webp" alt="" width={52} height={52} priority/>
+            <span>
+              <strong>Shree L. R. Tiwari College of Engineering</strong>
+              <small>Training &amp; Placement Cell</small>
+            </span>
+          </Link>
+          <nav className={styles.sessionActions} aria-label="Student account">
+            <Link href="/" className={styles.publicLink}>T&amp;P Website <ArrowUpRight aria-hidden="true"/></Link>
+            <button type="button" onClick={() => void handleSignOut()} disabled={signingOut} className={styles.signOut}>
+              <LogOut aria-hidden="true"/> {signingOut ? 'Signing out…' : 'Sign Out'}
+            </button>
+          </nav>
+        </div>
+      </header>
+      <main>
+        <div className={styles.titleBand}>
+          <div className="wrap">
+            <h1>Student Dashboard</h1>
+          </div>
+        </div>
+        <div className={`wrap ${styles.content}`}>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function LatestAnnouncements({ items, unavailable }: { items: AnnouncementSummary[]; unavailable: boolean }) {
+  return (
+    <section className={styles.panel} aria-labelledby="student-announcements-title">
+      <div className={styles.panelHeading}>
+        <h2 id="student-announcements-title">Latest Announcements</h2>
+        <Link href="/announcements" className={styles.viewAll}>View all <ArrowRight aria-hidden="true"/></Link>
+      </div>
+      {items.length ? (
+        <ul className={styles.notices}>
+          {items.map(item => {
+            const published = item.publishAt ?? item.createdAt;
+            const date = new Date(published);
+            return (
+              <li key={item.id}>
+                <Link href={`/announcements/${item.id}`}>
+                  <div className={styles.noticeText}>
+                    <h3>{item.title}</h3>
+                    <p>{item.body}</p>
+                  </div>
+                  <time dateTime={published}>{dateFormat.format(date)}</time>
+                  <ArrowRight aria-hidden="true"/>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className={styles.empty}>{unavailable ? 'Announcements could not be loaded.' : 'No active announcements.'}</p>
+      )}
+    </section>
+  );
+}
+
 function StudentDashboardContent() {
   const [account, setAccount] = useState<StudentAccountDTO | null>(null);
   const [profile, setProfile] = useState<StudentProfileDTO | null>(null);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementSummary[]>([]);
+  const [announcementsUnavailable, setAnnouncementsUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,11 +134,10 @@ function StudentDashboardContent() {
             profile: StudentProfileDTO;
             departments: DepartmentOption[];
           }>('/students/me/profile'),
-          apiFetch<{ items: AnnouncementSummary[] }>('/announcements?limit=5'),
+          apiFetch<{ items: AnnouncementSummary[] }>('/announcements?limit=5').catch(() => null),
         ]);
 
         if (!active) return;
-
         if (!profileRes.success || !profileRes.data) {
           setError(profileRes.error?.message ?? 'Unable to load student profile.');
           return;
@@ -51,10 +146,8 @@ function StudentDashboardContent() {
         setAccount(profileRes.data.account);
         setProfile(profileRes.data.profile);
         setDepartments(profileRes.data.departments);
-
-        if (annRes.success && annRes.data?.items) {
-          setAnnouncements(annRes.data.items);
-        }
+        if (annRes?.success && annRes.data) setAnnouncements(annRes.data.items);
+        else setAnnouncementsUnavailable(true);
       } catch {
         if (active) setError('Unable to load dashboard data.');
       } finally {
@@ -63,152 +156,31 @@ function StudentDashboardContent() {
     }
 
     void loadDashboard();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
-  if (loading) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        Loading your Student Dashboard...
-      </div>
-    );
-  }
-
-  if (error || !account || !profile) {
-    return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-        {error ?? 'Student profile unavailable.'}
-      </div>
-    );
-  }
+  if (loading) return <p className={`${styles.panel} ${styles.empty}`} role="status">Loading your student dashboard…</p>;
+  if (error || !account || !profile) return <p className={styles.error} role="alert">{error ?? 'Student profile unavailable.'}</p>;
 
   return (
-    <div className="space-y-6">
-      <StudentProfileCard
-        account={account}
-        profile={profile}
-        departments={departments}
-        onUpdated={(nextProfile) => setProfile(nextProfile)}
-      />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Latest Announcements from Phase 2 APIs */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Megaphone className="h-4 w-4 text-blue-700" />
-              <h2 className="text-base font-semibold text-slate-900">Latest Announcements</h2>
-            </div>
-            <Link
-              href="/announcements"
-              className="text-xs font-medium text-blue-700 hover:underline"
-            >
-              View all →
-            </Link>
-          </div>
-
-          {announcements.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">No active announcements at this time.</p>
-          ) : (
-            <ul className="mt-4 divide-y divide-slate-100">
-              {announcements.map((item) => (
-                <li key={item.id} className="py-3 first:pt-0 last:pb-0">
-                  <Link
-                    href={`/announcements/${item.id}`}
-                    className="group flex items-start justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900 group-hover:text-blue-700 group-hover:underline">
-                        {item.title}
-                      </p>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{item.body}</p>
-                    </div>
-                    <span className="shrink-0 text-[11px] text-slate-400">
-                      {new Date(item.publishAt ?? item.createdAt).toLocaleDateString()}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {/* Important T&P Information & Quick Navigation */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">T&amp;P Quick Navigation</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Informational portal resources and upcoming modules.
-          </p>
-
-          <div className="mt-4 space-y-2.5">
-            <Link
-              href="/announcements"
-              className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <Megaphone className="h-4 w-4 text-slate-600" />
-                Announcements
-              </span>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
-            </Link>
-
-            <Link
-              href="/department-structure"
-              className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-slate-600" />
-                T&amp;P Department Structure
-              </span>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
-            </Link>
-
-            <Link
-              href="/rules"
-              className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-slate-600" />
-                Rules &amp; Regulations
-              </span>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
-            </Link>
-
-            <Link
-              href="/training"
-              className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-slate-600" />
-                Training &amp; Skill Development
-              </span>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
-            </Link>
-
-            <Link
-              href="/higher-education"
-              className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <GraduationCap className="h-4 w-4 text-slate-600" />
-                Higher Education (LOR / NOR)
-              </span>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
-            </Link>
-
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-              <span className="flex items-center gap-2 font-medium text-slate-700">
-                <Briefcase className="h-4 w-4 text-slate-500" />
-                Placement Drives (Info Only)
-              </span>
-              <span className="rounded bg-white px-2 py-0.5 text-[10px] font-medium text-slate-500">
-                Phase 5
-              </span>
-            </div>
-          </div>
-        </section>
+    <div className={styles.workspace}>
+      <StudentProfileCard account={account} profile={profile} departments={departments} onUpdated={setProfile}/>
+      <div className={styles.activity}>
+        <LatestAnnouncements items={announcements} unavailable={announcementsUnavailable}/>
+        <nav className={styles.panel} aria-labelledby="student-resources-title">
+          <div className={styles.panelHeading}><h2 id="student-resources-title">T&amp;P Resources</h2></div>
+          <ul className={styles.resourceLinks}>
+            {resourceLinks.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <Link href={href}>
+                  <Icon aria-hidden="true"/>
+                  <span>{label}</span>
+                  <ArrowRight aria-hidden="true"/>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
     </div>
   );
@@ -216,8 +188,9 @@ function StudentDashboardContent() {
 
 export default function StudentDashboardPage() {
   return (
-    <AuthGuard requiredRole="STUDENT" title="Student Dashboard">
-      {() => <StudentDashboardContent />}
+    <AuthGuard requiredRole="STUDENT" title="Student Dashboard"
+      renderLayout={(content, signOut) => <StudentDashboardLayout signOut={signOut}>{content}</StudentDashboardLayout>}>
+      {() => <StudentDashboardContent/>}
     </AuthGuard>
   );
 }
